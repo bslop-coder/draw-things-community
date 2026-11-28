@@ -9,10 +9,11 @@ let package = Package(
     .executable(name: "gRPCServerCLI", targets: ["gRPCServerCLI"]),
     .executable(name: "draw-things-cli", targets: ["DrawThingsCLI"]),
     .library(name: "_MediaGenerationKit", targets: ["_MediaGenerationKit"]),
+    .library(name: "DataModels", targets: ["DataModels"]),
   ],
   dependencies: [
     .package(
-      url: "https://github.com/liuliu/ccv.git", revision: "72be6f75b62de7f504e38bf5fa6589952f7a68c4"
+      url: "https://github.com/bslop-coder/ccv.git", revision: "72be6f75b62de7f504e38bf5fa6589952f7a68c4"
     ),
     .package(
       url: "https://github.com/liuliu/s4nnc.git",

@@ -295,6 +295,14 @@ public struct DeviceCapability {
   public static let isMFAEnabled = ManagedAtomic(isMFASupported ? 1 : 0)
   public static let appleNeuralEngineState = ManagedAtomic<AppleNeuralEngineState>(
     isMFAAppleNeuralEngineFaster ? .appleNeuralEngineAndGPU : .disabled)
+  public static func setAppleNeuralEngineMode(_ rawValue: Int) {
+    if let state = AppleNeuralEngineState(rawValue: rawValue) {
+      appleNeuralEngineState.store(state, ordering: .releasing)
+    }
+  }
+  public static func currentAppleNeuralEngineMode() -> Int {
+    appleNeuralEngineState.load(ordering: .acquiring).rawValue
+  }
   public struct Scale: Equatable & Hashable & CustomDebugStringConvertible {
     public let widthScale: UInt16
     public let heightScale: UInt16
