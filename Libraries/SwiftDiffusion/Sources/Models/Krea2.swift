@@ -203,7 +203,8 @@ private func Krea2Attention(
         keyValueHeads: keyValueHeads, headDim: headDim)
     }
   case .scale1:
-    let scaledDotProductAttention = ScaledDotProductAttention(scale: 1, flags: [.Float16])
+    let scaledDotProductAttention = ScaledDotProductAttention(
+      scale: 1.0 / Float(headDim).squareRoot(), flags: [.Float16])
     if segments.count > 1 {
       var offset = 0
       var outs = [Model.IO]()
@@ -220,17 +221,16 @@ private func Krea2Attention(
           [batchSize, segment, keyValueHeads, headDim], offset: [0, offset, 0, 0],
           strides: [tokenLength * keyValueHeads * headDim, keyValueHeads * headDim, headDim, 1]
         ).contiguous()
-        outs.append(
-          scaledDotProductAttention((1.0 / Float(headDim).squareRoot()) * query, key, value))
+        outs.append(scaledDotProductAttention(query, key, value))
         offset += segment
       }
       let concat = Concat(axis: 1)
       concat.flags = .disableOpt
       attention = concat(outs).reshaped([batchSize, queryLength, hiddenSize])
     } else {
-      attention = scaledDotProductAttention(
-        (1.0 / Float(headDim).squareRoot()) * queries, keys, values
-      ).reshaped([batchSize, queryLength, hiddenSize])
+      attention = scaledDotProductAttention(queries, keys, values).reshaped([
+        batchSize, queryLength, hiddenSize,
+      ])
     }
   case .scaleMerged, .quantized:
     let scaledDotProductAttention = ScaledDotProductAttention(
@@ -773,10 +773,8 @@ private func LoRAKrea2Attention(
         keyValueHeads: keyValueHeads, headDim: headDim)
     }
   case .scale1:
-    let queryKeyScale = 1.0 / Float(headDim).squareRoot().squareRoot()
-    queries = queryKeyScale * queries
-    keys = queryKeyScale * keys
-    let scaledDotProductAttention = ScaledDotProductAttention(scale: 1, flags: [.Float16])
+    let scaledDotProductAttention = ScaledDotProductAttention(
+      scale: 1.0 / Float(headDim).squareRoot(), flags: [.Float16])
     if segments.count > 1 {
       var offset = 0
       var outs = [Model.IO]()

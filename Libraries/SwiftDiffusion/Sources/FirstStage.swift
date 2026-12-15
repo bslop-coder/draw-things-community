@@ -1,5 +1,6 @@
 import Atomics
 import Dispatch
+import Foundation
 import NNC
 
 public enum MemoryCapacity: Comparable {
@@ -1304,15 +1305,22 @@ extension FirstStage {
         return result
       }
     }
+    let _vt0 = DispatchTime.now().uptimeNanoseconds
     let (result, audio, decoder) = decode(
       x, decoder: existingDecoder, highPrecision: false, cancellation: cancellation)
-    if highPrecisionFallback && !isCancelled.load(ordering: .acquiring)
+    let _vt1 = DispatchTime.now().uptimeNanoseconds
+    let _nan = highPrecisionFallback && !isCancelled.load(ordering: .acquiring)
       && isNaN(result.rawValue.toCPU())
-    {
+    if _nan {
       let (highPrecisionResult, audio, _) = decode(
         x, decoder: nil, highPrecision: true, cancellation: cancellation)
+      let _vt2 = DispatchTime.now().uptimeNanoseconds
+      let _msg = "VAE-DIAG: ver=\(version) shape=\(x.shape) hp_fb=1 fp16_ms=\((_vt1 - _vt0) / 1_000_000) isNaN=1 fp32_ms=\((_vt2 - _vt1) / 1_000_000)\n"
+      if let _d = _msg.data(using: .utf8) { FileHandle.standardError.write(_d) }
       return (rescalePixels(highPrecisionResult), audio, decoder)
     }
+    let _msg = "VAE-DIAG: ver=\(version) shape=\(x.shape) hp_fb=\(highPrecisionFallback ? 1 : 0) fp16_ms=\((_vt1 - _vt0) / 1_000_000) isNaN=0\n"
+    if let _d = _msg.data(using: .utf8) { FileHandle.standardError.write(_d) }
     return (rescalePixels(result), audio, decoder)
   }
 
