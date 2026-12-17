@@ -720,6 +720,15 @@ extension FirstStage {
         decodingTileSize.depth = startDepth
       }
       // Without flash attention, the mid-block materializes up to 3 frames of [hw, hw] scores.
+      if !highPrecision, existingDecoder == nil, batchSize == 1, startDepth == 1, !tiledDecoding,
+        alternativeDecoderVersion != .transparent, startWidth * startHeight <= 16384, shape[3] == 16,
+        version == .krea2 || version == .qwenImage || version == .cosmos2_5_2b || version == .cosmos2_5_2_9b,
+        let aneOut = WanVAECoreML.decode(
+          z: z[0..<1, 0..<startHeight, 0..<startWidth, 0..<16].copied(),
+          filePath: filePath, height: startHeight, width: startWidth, outputChannels: 3)
+      {
+        return (aneOut, nil, nil)
+      }
       let decoderUsesFlashAttention =
         usesFlashAttention
         && min(startDepth, 3) * startWidth * startHeight * startWidth * startHeight
